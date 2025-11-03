@@ -1,21 +1,19 @@
 
 import arcade
 from Cell import Cell
-import asyncio
 
 import random 
 
 
 class Main(arcade.Window):
 
-    WIDTH = 1000
+    WIDTH = 1200
     HEIGHT = 600
     LINE_WIDTH = 1
     CELL_SIZE = 50
 
     def __init__(self):
-        super().__init__(self.WIDTH, self.HEIGHT, "HEJJ!!")
-        self.x = 50
+        super().__init__(self.WIDTH, self.HEIGHT, "HEJJ!!")        
         
         self.cells = []
         for row in range(self.HEIGHT // self.CELL_SIZE):
@@ -35,43 +33,24 @@ class Main(arcade.Window):
                     self.cells[row][col].neighbors.append(self.cells[row][col-1])
                 if col < len(self.cells[row]) - 1:
                     self.cells[row][col].neighbors.append(self.cells[row][col+1])                    
+                
         
-
-        self.main()
-        
-    
-
-    def main(self):
-        
-        start = self.cells[0][0]
+        start = self.cells[-1][0]
+        self.stack = [start]
         self.cur = start
         self.visited = set()
-        self.visited.add(start)
-
-        self.create_maze(start)
-
+        self.visited.add(start)        
+                
         arcade.run()
         arcade.start_render()
-    
-    def create_maze(self, cur):
-        
-
-        random.shuffle(cur.neighbors)
-        for neighbor in cur.neighbors:
-            if neighbor not in self.visited:
-                self.visited.add(neighbor)
-                cur.real_neighbors.append(neighbor)
-                neighbor.real_neighbors.append(cur)
-                self.create_maze(neighbor)
-                # print(neighbor.row, neighbor.col)
-
+                    
 
     def draw_line(self, start_x, start_y, end_x, end_y):
           arcade.draw_line(start_x, start_y, end_x, end_y, arcade.color.WHITE, self.LINE_WIDTH)
     
 
     def on_draw(self):
-
+    
         arcade.Window.clear(self)
 
         for row in range(len(self.cells)):
@@ -88,16 +67,33 @@ class Main(arcade.Window):
                 
                 if col > 0 and not self.cells[row][col-1] in cur.real_neighbors:
                     self.draw_line(start_x, start_y, start_x, end_y)
+        
+
+        if self.stack: self.cur = self.stack[-1]
+        arcade.draw_circle_filled(self.cur.col * self.CELL_SIZE + self.CELL_SIZE//2, self.cur.row * self.CELL_SIZE + self.CELL_SIZE//2, self.CELL_SIZE//3, arcade.color.GREEN)
                                      
 
     def on_update(self, delta_time):
 
         FPS = 1 / delta_time
 
-        # self.x += 5
+        if self.stack:                 
+            self.cur = self.stack[-1]            
 
-
-        
+            random.shuffle(self.cur.neighbors)
+            has_neighbors = False
+            for neighbor in self.cur.neighbors:
+                if neighbor not in self.visited:
+                    has_neighbors = True
+                    self.visited.add(neighbor)
+                    self.cur.real_neighbors.append(neighbor)
+                    neighbor.real_neighbors.append(self.cur)
+                    self.stack.append(neighbor)  
+                    break # Add at most one neighbor to stack
+            
+            if not has_neighbors: # No new neighbors, so backtrack
+                self.stack.pop() 
+                        
 
 
 if __name__ == "__main__":
